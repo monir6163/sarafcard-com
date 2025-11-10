@@ -1,5 +1,5 @@
+import { AnimatePresence, motion } from "framer-motion";
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 
 interface FaqItem {
   question: string;
@@ -11,6 +11,8 @@ interface FaqItem {
 
 const Faq: React.FC = () => {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const itemsPerSlide = 4; // Number of FAQs to show per slide
 
   const faqData: FaqItem[] = [
     {
@@ -114,6 +116,30 @@ const Faq: React.FC = () => {
     setOpenIndex(openIndex === index ? null : index);
   };
 
+  // Calculate total slides
+  const totalSlides = Math.ceil(faqData.length / itemsPerSlide);
+
+  // Get current FAQs to display
+  const currentFaqs = faqData.slice(
+    currentSlide * itemsPerSlide,
+    (currentSlide + 1) * itemsPerSlide
+  );
+
+  const nextSlide = () => {
+    setCurrentSlide((prev) => (prev + 1) % totalSlides);
+    setOpenIndex(null); // Close any open FAQ when sliding
+  };
+
+  const prevSlide = () => {
+    setCurrentSlide((prev) => (prev - 1 + totalSlides) % totalSlides);
+    setOpenIndex(null); // Close any open FAQ when sliding
+  };
+
+  const goToSlide = (slideIndex: number) => {
+    setCurrentSlide(slideIndex);
+    setOpenIndex(null);
+  };
+
   return (
     <section
       id="faq"
@@ -154,101 +180,199 @@ const Faq: React.FC = () => {
           </p>
         </motion.div>
 
-        <div className="space-y-3">
-          {faqData.map((faq, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: index * 0.1 }}
-              className="bg-gradient-to-br from-silver/10 to-silver/5 rounded-xl border border-silver/20 backdrop-blur-sm overflow-hidden"
+        {/* Slider Navigation */}
+        <div className="flex items-center justify-between mb-6">
+          <motion.button
+            onClick={prevSlide}
+            disabled={currentSlide === 0}
+            className="p-3 rounded-xl bg-silver/10 border border-silver/20 hover:bg-silver/20 transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              className="text-silver"
             >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M15 19l-7-7 7-7"
+              />
+            </svg>
+          </motion.button>
+
+          {/* Slide Indicators */}
+          <div className="flex items-center gap-2">
+            {Array.from({ length: totalSlides }).map((_, index) => (
               <motion.button
-                onClick={() => toggleFaq(index)}
-                className="w-full px-4 py-3 text-left flex items-center justify-between hover:bg-silver/5 transition-colors duration-300"
-                whileHover={{ scale: 1.005 }}
-                whileTap={{ scale: 0.995 }}
-              >
-                <h3 className="heading-sm font-semibold text-soft-white pr-4">
-                  {faq.question}
-                </h3>
-                <motion.div
-                  animate={{ rotate: openIndex === index ? 180 : 0 }}
-                  transition={{ duration: 0.3 }}
-                  className="flex-shrink-0"
-                >
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    className="text-silver"
-                  >
-                    <path d="M7 10l5 5 5-5z" />
-                  </svg>
-                </motion.div>
-              </motion.button>
+                key={index}
+                onClick={() => goToSlide(index)}
+                className={`h-2 rounded-full transition-all duration-300 ${
+                  currentSlide === index
+                    ? "w-8 bg-silver"
+                    : "w-2 bg-silver/30 hover:bg-silver/50"
+                }`}
+                whileHover={{ scale: 1.2 }}
+                whileTap={{ scale: 0.9 }}
+              />
+            ))}
+          </div>
 
-              <AnimatePresence>
-                {openIndex === index && (
+          <motion.button
+            onClick={nextSlide}
+            disabled={currentSlide === totalSlides - 1}
+            className="p-3 rounded-xl bg-silver/10 border border-silver/20 hover:bg-silver/20 transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              className="text-silver"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
+          </motion.button>
+        </div>
+
+        {/* FAQ Slider */}
+        <div className="relative overflow-hidden">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentSlide}
+              initial={{ opacity: 0, x: 100 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -100 }}
+              transition={{ duration: 0.3 }}
+              className="space-y-3"
+            >
+              {currentFaqs.map((faq, index) => {
+                const actualIndex = currentSlide * itemsPerSlide + index;
+                return (
                   <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.3 }}
-                    className="overflow-hidden"
+                    key={actualIndex}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.6, delay: index * 0.1 }}
+                    className="bg-gradient-to-br from-silver/10 to-silver/5 rounded-xl border border-silver/20 backdrop-blur-sm overflow-hidden"
                   >
-                    <div className="px-4 py-4 space-y-3">
-                      <p className="text-silver/90 leading-relaxed text-sm">
-                        {faq.answer}
-                      </p>
+                    <motion.button
+                      onClick={() => toggleFaq(actualIndex)}
+                      className="w-full px-4 py-3 text-left flex items-center justify-between hover:bg-silver/5 transition-colors duration-300"
+                      whileHover={{ scale: 1.005 }}
+                      whileTap={{ scale: 0.995 }}
+                    >
+                      <h3 className="heading-sm font-semibold text-soft-white pr-4">
+                        {faq.question}
+                      </h3>
+                      <motion.div
+                        animate={{
+                          rotate: openIndex === actualIndex ? 180 : 0,
+                        }}
+                        transition={{ duration: 0.3 }}
+                        className="flex-shrink-0"
+                      >
+                        <svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          className="text-silver"
+                        >
+                          <path d="M7 10l5 5 5-5z" />
+                        </svg>
+                      </motion.div>
+                    </motion.button>
 
-                      {faq.restrictions && (
-                        <div className="bg-silver/5 rounded-lg p-3 border border-silver/10">
-                          <p className="text-silver/80 text-sm mb-2 font-medium">
-                            Restricted Countries:
-                          </p>
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-1">
-                            {faq.restrictions.map((country, idx) => (
-                              <span
-                                key={idx}
-                                className="text-silver/70 text-xs"
-                              >
-                                • {country}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {faq.warning && (
-                        <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-3">
-                          <div className="flex items-start gap-2">
-                            <span className="text-yellow-400 text-sm">⚠️</span>
-                            <p className="text-yellow-200/90 text-xs leading-relaxed">
-                              <strong>Important:</strong> {faq.warning}
+                    <AnimatePresence>
+                      {openIndex === actualIndex && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.3 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="px-4 py-4 space-y-3">
+                            <p className="text-silver/90 leading-relaxed text-sm">
+                              {faq.answer}
                             </p>
-                          </div>
-                        </div>
-                      )}
 
-                      {faq.note && (
-                        <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-3">
-                          <div className="flex items-start gap-2">
-                            <span className="text-blue-400 text-sm">ℹ️</span>
-                            <p className="text-blue-200/90 text-xs leading-relaxed">
-                              <strong>Note:</strong> {faq.note}
-                            </p>
+                            {faq.restrictions && (
+                              <div className="bg-silver/5 rounded-lg p-3 border border-silver/10">
+                                <p className="text-silver/80 text-sm mb-2 font-medium">
+                                  Restricted Countries:
+                                </p>
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-1">
+                                  {faq.restrictions.map((country, idx) => (
+                                    <span
+                                      key={idx}
+                                      className="text-silver/70 text-xs"
+                                    >
+                                      • {country}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {faq.warning && (
+                              <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-3">
+                                <div className="flex items-start gap-2">
+                                  <span className="text-yellow-400 text-sm">
+                                    ⚠️
+                                  </span>
+                                  <p className="text-yellow-200/90 text-xs leading-relaxed">
+                                    <strong>Important:</strong> {faq.warning}
+                                  </p>
+                                </div>
+                              </div>
+                            )}
+
+                            {faq.note && (
+                              <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-3">
+                                <div className="flex items-start gap-2">
+                                  <span className="text-blue-400 text-sm">
+                                    ℹ️
+                                  </span>
+                                  <p className="text-blue-200/90 text-xs leading-relaxed">
+                                    <strong>Note:</strong> {faq.note}
+                                  </p>
+                                </div>
+                              </div>
+                            )}
                           </div>
-                        </div>
+                        </motion.div>
                       )}
-                    </div>
+                    </AnimatePresence>
                   </motion.div>
-                )}
-              </AnimatePresence>
+                );
+              })}
             </motion.div>
-          ))}
+          </AnimatePresence>
+        </div>
+
+        {/* Slide Counter */}
+        <div className="text-center mt-6">
+          <p className="text-silver/60 text-sm">
+            Showing {currentSlide * itemsPerSlide + 1}-
+            {Math.min((currentSlide + 1) * itemsPerSlide, faqData.length)} of{" "}
+            {faqData.length} questions
+          </p>
         </div>
 
         <motion.div
